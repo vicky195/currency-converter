@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Zero-Forex Card Live Converter | Scapia &amp; Uni INR Calculator</title>
-    <meta name="description" content="Estimate INR charges on zero-forex cards using live mid-market rates. Works offline with your last saved rates.">
+    <title>Zero-Forex Card Live Converter | Scapia INR Calculator</title>
+    <meta name="description" content="Estimate INR charges on the Scapia zero-forex card using live mid-market rates. Works offline with your last saved rates.">
 
     <!-- Progressive Web App -->
     <link rel="manifest" href="manifest.webmanifest">
@@ -92,6 +92,53 @@
             line-height: 1.1;
         }
 
+        #final-inr-amount {
+            min-width: 0;
+            max-width: 100%;
+            overflow-wrap: anywhere;
+        }
+
+        #currency-options {
+            overscroll-behavior: contain;
+        }
+
+        .currency-option {
+            display: flex;
+            align-items: baseline;
+            gap: 0.75rem;
+            width: 100%;
+            padding: 0.65rem 0.75rem;
+            color: #0f172a;
+            text-align: left;
+            cursor: pointer;
+        }
+
+        .dark .currency-option {
+            color: #e2e8f0;
+        }
+
+        .currency-option:hover,
+        .currency-option.is-active {
+            color: #312e81;
+            background: #eef2ff;
+        }
+
+        .dark .currency-option:hover,
+        .dark .currency-option.is-active {
+            color: #e0e7ff;
+            background: #312e81;
+        }
+
+        .currency-option-code {
+            flex: 0 0 3.25rem;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-weight: 700;
+        }
+
+        .currency-option-name {
+            min-width: 0;
+        }
+
         @media (max-width: 639px) {
             #amount-value-dialog-content {
                 padding: 1.5rem;
@@ -139,7 +186,6 @@
             }
 
             #currency-amount-grid {
-                grid-template-columns: minmax(0, 2fr) minmax(4.75rem, 0.9fr);
                 gap: 0.5rem;
             }
 
@@ -155,21 +201,18 @@
                 min-width: 0;
             }
 
-            #currency-select,
+            #currency-search,
             #amount-input {
                 padding-top: 0.65rem;
                 padding-bottom: 0.65rem;
             }
 
-            #currency-select {
+            #currency-search {
                 width: 100%;
                 min-width: 0;
-                overflow: hidden;
                 padding-left: 0.45rem;
                 padding-right: 1.5rem;
                 font-size: 0.75rem;
-                text-overflow: ellipsis;
-                white-space: nowrap;
             }
 
             #amount-input {
@@ -185,7 +228,7 @@
 
             #mid-market-strip {
                 display: grid;
-                grid-template-columns: auto 1fr auto;
+                grid-template-columns: minmax(0, 1fr) auto;
                 align-items: center;
                 column-gap: 0.4rem;
                 margin-top: 0.55rem;
@@ -210,6 +253,7 @@
             }
 
             #first-mid-market-rate {
+                grid-column: 1 / -1;
                 margin-top: 0;
                 font-size: 0.7rem;
                 line-height: 1rem;
@@ -225,8 +269,8 @@
             }
 
             #final-inr-amount {
-                font-size: 1.85rem;
-                line-height: 2.15rem;
+                font-size: 2.85rem;
+                line-height: 3.15rem;
             }
 
             #rate-breakdown-details {
@@ -273,16 +317,6 @@
                     <span id="status-text">Fetching live rates...</span>
                 </div>
 
-                <!-- Card Selector -->
-                <div role="group" aria-label="Choose card" class="inline-flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 p-1">
-                    <button type="button" data-card="scapia" aria-pressed="true" aria-label="Select Scapia card" class="card-option rounded-lg px-2.5 py-1.5 text-xs font-extrabold tracking-tight text-white bg-indigo-600 shadow-sm transition">
-                        scapia
-                    </button>
-                    <button type="button" data-card="uni_goldx" aria-pressed="false" aria-label="Select Uni GoldX card" class="card-option rounded-lg px-2.5 py-1.5 text-xs font-black tracking-wide text-slate-600 dark:text-slate-300 transition">
-                        uni
-                    </button>
-                </div>
-
                 <!-- Refresh Button -->
                 <button id="refresh-btn" title="Refresh Live Rates" class="p-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition active:scale-95">
                     <svg id="refresh-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -320,15 +354,28 @@
         </div>
 
         <!-- Step 1: Main Converter & Breakdown Grid -->
-        <div id="converter-grid" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div id="converter-grid" class="grid grid-cols-1 gap-6">
 
-            <!-- Left Panel: Currency Input & Settings (7 Columns) -->
-            <div id="input-panel" class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-7 border border-slate-200/90 dark:border-slate-800 shadow-sm space-y-6">
+             <!-- Searchable Currency Selector -->
+            <div id="currency-field" class="relative">
+                <label for="currency-search" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Currency <span class="ml-1 font-normal">Search by code or name</span></label>
+                <div class="relative">
+                    <input id="currency-search" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="currency-options" aria-haspopup="listbox" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type a currency code or name" class="w-full rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-3 py-3.5 pr-9 text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-slate-500" aria-hidden="true">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                        </svg>
+                    </div>
+                    <div id="currency-options" role="listbox" aria-label="Currencies" hidden class="absolute left-0 right-0 top-full z-50 mt-2 max-h-64 overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 shadow-xl dark:border-slate-700 dark:bg-slate-900"></div>
+                </div>
+            </div>
+            <!-- Input Panel: Amount & Settings -->
+            <div id="input-panel" class="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-7 border border-slate-200/90 dark:border-slate-800 shadow-sm space-y-6">
                 <!-- Amount & Currency Input Box -->
                 <div class="space-y-4">
-                    <div id="currency-amount-grid" class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                    <div id="currency-amount-grid" class="grid grid-cols-1 gap-3">
                         <!-- Primary control: amount changes most often -->
-                        <div id="amount-field" class="sm:col-span-8">
+                        <div id="amount-field">
                             <label for="amount-input" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Spend amount (<span id="currency-code-label">USD</span>)</label>
                             <div class="relative">
                                 <span id="currency-symbol-prefix" class="absolute inset-y-0 left-0 pl-4 flex items-center text-slate-400 font-bold text-lg">$</span>
@@ -338,21 +385,6 @@
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M8 3H5a2 2 0 00-2 2v3m13-5h3a2 2 0 012 2v3M3 16v3a2 2 0 002 2h3m13-5v3a2 2 0 01-2 2h-3M8 8l-5-5m13 5l5-5M8 16l-5 5m13-5l5 5" />
                                     </svg>
                                 </button>
-                            </div>
-                        </div>
-
-                        <!-- Secondary control: currency is changed less often -->
-                        <div id="currency-field" class="sm:col-span-4 relative">
-                            <label for="currency-select" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Currency</label>
-                            <div class="relative">
-                                <select id="currency-select" class="w-full appearance-none rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-3 py-3.5 pr-9 text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition cursor-pointer">
-                                    <!-- Populated via JS -->
-                                </select>
-                                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-slate-500">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-                                    </svg>
-                                </div>
                             </div>
                         </div>
                     </div>
@@ -389,7 +421,7 @@
                     <summary class="flex cursor-pointer list-none items-center justify-between gap-3 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
                         <span class="flex flex-wrap items-center gap-1.5">
                             <span class="text-sm font-semibold text-slate-800 dark:text-slate-200">Estimated Network Spread</span>
-                            <span class="px-2 py-0.5 text-[10px] font-bold rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">Visa / MC Wholesale</span>
+                            <span class="px-2 py-0.5 text-[10px] font-bold rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">Visa Wholesale</span>
                         </span>
                         <svg class="w-4 h-4 shrink-0 text-slate-500 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
@@ -397,7 +429,7 @@
                     </summary>
                     <div class="pt-3">
                         <div class="flex items-center justify-between gap-3">
-                            <p class="text-xs text-slate-500 dark:text-slate-400">Even with 0% bank markup, Visa &amp; Mastercard apply a minor ~0.25%–0.65% settlement spread over mid-market rates.</p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Even with 0% bank markup, Visa applies a minor ~0.25%–0.65% settlement spread over mid-market rates.</p>
                             <label class="inline-flex items-center cursor-pointer shrink-0">
                                 <input type="checkbox" id="custom-spread-toggle" class="sr-only peer">
                                 <div class="relative w-10 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-600"></div>
@@ -420,15 +452,14 @@
                 </details>
             </div>
 
-            <!-- Right Panel: Live INR Breakdown Card (5 Columns) -->
-            <div id="results-panel" class="lg:col-span-5 bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950 text-white rounded-3xl p-5 sm:p-7 shadow-lg flex flex-col justify-between relative overflow-hidden">
+            <!-- Results Panel: INR Breakdown -->
+            <div id="results-panel" class="bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950 text-white rounded-3xl p-5 sm:p-7 shadow-lg flex flex-col justify-between relative overflow-hidden">
                 <!-- Decorative Glow -->
                 <div class="absolute -top-20 -right-20 w-48 h-48 rounded-full bg-indigo-500/20 blur-3xl pointer-events-none"></div>
                 <div class="absolute -bottom-20 -left-20 w-48 h-48 rounded-full bg-emerald-500/15 blur-3xl pointer-events-none"></div>
 
                 <div id="result-content" class="relative z-10 space-y-5">
                     <div class="flex items-center justify-between">
-                        <span id="result-card-title" class="text-xs font-bold uppercase tracking-wider text-indigo-300">Scapia Federal Card (Visa)</span>
                         <button id="copy-result-btn" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium text-slate-200 transition">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
@@ -492,7 +523,7 @@
 
     <!-- Footer -->
     <footer class="border-t border-slate-200/80 dark:border-slate-800 py-5 px-4 text-center text-xs text-slate-500 dark:text-slate-400">
-        <p>Live mid-market rates powered by Open Exchange Rates API. Network spreads are realistic estimates; actual billed INR depends on Visa/Mastercard settlement batch timing.</p>
+        <p>Live mid-market rates powered by Open Exchange Rates API. Network spreads are realistic estimates; actual billed INR depends on Visa settlement batch timing.</p>
     </footer>
 
     <!-- Application Logic -->
@@ -501,22 +532,22 @@
          * Configuration & Reference Data
          */
         // Network settlement spreads are estimates; the rate API does not publish these values.
-        // Unlisted currencies use the default Visa/Mastercard estimates below.
+        // Unlisted currencies use the default Visa estimate below.
         const NETWORK_SPREADS = {
-            USD: { visa: 0.40, mastercard: 0.28 },
-            EUR: { visa: 0.45, mastercard: 0.30 },
-            GBP: { visa: 0.45, mastercard: 0.30 },
-            AED: { visa: 0.42, mastercard: 0.30 },
-            SGD: { visa: 0.45, mastercard: 0.32 },
-            THB: { visa: 0.55, mastercard: 0.38 },
-            VND: { visa: 0.65, mastercard: 0.45 },
-            JPY: { visa: 0.48, mastercard: 0.32 },
-            MYR: { visa: 0.55, mastercard: 0.38 },
-            AUD: { visa: 0.48, mastercard: 0.33 },
-            CHF: { visa: 0.45, mastercard: 0.30 },
-            KRW: { visa: 0.55, mastercard: 0.38 }
+            USD: 0.40,
+            EUR: 0.45,
+            GBP: 0.45,
+            AED: 0.42,
+            SGD: 0.45,
+            THB: 0.55,
+            VND: 0.65,
+            JPY: 0.48,
+            MYR: 0.55,
+            AUD: 0.48,
+            CHF: 0.45,
+            KRW: 0.55
         };
-        const DEFAULT_NETWORK_SPREADS = { visa: 0.45, mastercard: 0.30 };
+        const DEFAULT_NETWORK_SPREAD = 0.45;
         const NON_CURRENCY_CODES = new Set(['INR', 'XAU', 'XAG', 'XDR', 'XXX']);
 
         function createCurrency(code) {
@@ -539,26 +570,15 @@
                 // Some rate sources include codes unsupported by this runtime's currency formatter.
             }
 
-            const spreads = NETWORK_SPREADS[code] || DEFAULT_NETWORK_SPREADS;
             return {
                 code,
                 name,
                 symbol,
-                visaSpread: spreads.visa,
-                mcSpread: spreads.mastercard
+                visaSpread: NETWORK_SPREADS[code] || DEFAULT_NETWORK_SPREAD
             };
         }
 
-        const CARDS = {
-            scapia: {
-                name: 'Scapia Federal Bank Issued Card',
-                network: 'Visa'
-            },
-            uni_goldx: {
-                name: 'Uni GoldX YES Bank Issued Card',
-                network: 'Mastercard / Visa'
-            }
-        };
+        const CARD_NAME = 'Scapia Federal Bank Issued Card';
 
         const PREFERENCES_STORAGE_KEY = 'currency-converter.preferences.v1';
         const RATES_STORAGE_KEY = 'currency-converter.rates.v1';
@@ -625,7 +645,6 @@
          */
         const storedPreferences = readStoredPreferences();
         let state = {
-            selectedCard: 'scapia',
             selectedCurrency: storedPreferences.selectedCurrency,
             amount: storedPreferences.amount,
             usdRates: {},
@@ -639,7 +658,9 @@
          * DOM Elements
          */
         const els = {
-            currencySelect: document.getElementById('currency-select'),
+            currencyField: document.getElementById('currency-field'),
+            currencySearch: document.getElementById('currency-search'),
+            currencyOptions: document.getElementById('currency-options'),
             amountInput: document.getElementById('amount-input'),
             amountExpandToggle: document.getElementById('amount-expand-toggle'),
             amountValueDialog: document.getElementById('amount-value-dialog'),
@@ -648,7 +669,6 @@
             currencyCodeLabel: document.getElementById('currency-code-label'),
             currencySymbolPrefix: document.getElementById('currency-symbol-prefix'),
             firstMidMarketRate: document.getElementById('first-mid-market-rate'),
-            resultCardTitle: document.getElementById('result-card-title'),
             finalInrAmount: document.getElementById('final-inr-amount'),
             midMarketRate: document.getElementById('mid-market-rate'),
             spreadPctLabel: document.getElementById('spread-pct-label'),
@@ -682,18 +702,122 @@
         /**
          * Initialize Dropdown Options
          */
+        let activeCurrencyOptionIndex = -1;
+
+        function getCurrencyLabel(currency) {
+            return `${currency.code} — ${currency.name}`;
+        }
+
+        function getCurrencyOptionElements() {
+            return [...els.currencyOptions.querySelectorAll('[role="option"]:not([aria-disabled="true"])')];
+        }
+
+        function setActiveCurrencyOption(index) {
+            const options = getCurrencyOptionElements();
+            activeCurrencyOptionIndex = index >= 0 && index < options.length ? index : -1;
+
+            options.forEach((option, optionIndex) => {
+                option.classList.toggle('is-active', optionIndex === activeCurrencyOptionIndex);
+            });
+
+            const activeOption = options[activeCurrencyOptionIndex];
+            if (activeOption) {
+                els.currencySearch.setAttribute('aria-activedescendant', activeOption.id);
+                activeOption.scrollIntoView({ block: 'nearest' });
+            } else {
+                els.currencySearch.removeAttribute('aria-activedescendant');
+            }
+        }
+
+        function renderCurrencyOptions(query = '') {
+            const normalizedQuery = query.trim().toLocaleLowerCase();
+            const matches = state.currencies.filter(currency =>
+                currency.code.toLocaleLowerCase().includes(normalizedQuery)
+                || currency.name.toLocaleLowerCase().includes(normalizedQuery)
+            );
+
+            els.currencyOptions.replaceChildren();
+            activeCurrencyOptionIndex = -1;
+
+            if (!matches.length) {
+                const emptyOption = document.createElement('div');
+                emptyOption.setAttribute('role', 'option');
+                emptyOption.setAttribute('aria-disabled', 'true');
+                emptyOption.setAttribute('aria-selected', 'false');
+                emptyOption.className = 'currency-option cursor-default opacity-70';
+                emptyOption.textContent = 'No matching currencies';
+                els.currencyOptions.append(emptyOption);
+                els.currencySearch.removeAttribute('aria-activedescendant');
+                return;
+            }
+
+            matches.forEach(currency => {
+                const option = document.createElement('div');
+                option.id = `currency-option-${currency.code}`;
+                option.dataset.currencyCode = currency.code;
+                option.setAttribute('role', 'option');
+                option.setAttribute('aria-selected', String(currency.code === state.selectedCurrency));
+                option.className = 'currency-option';
+
+                const code = document.createElement('span');
+                code.className = 'currency-option-code';
+                code.textContent = currency.code;
+
+                const name = document.createElement('span');
+                name.className = 'currency-option-name';
+                name.textContent = currency.name;
+
+                option.append(code, name);
+                option.addEventListener('pointerdown', event => event.preventDefault());
+                option.addEventListener('click', () => selectCurrency(currency.code));
+                els.currencyOptions.append(option);
+            });
+        }
+
+        function openCurrencyOptions(query = '', preferSelected = false) {
+            renderCurrencyOptions(query);
+            els.currencyOptions.hidden = false;
+            els.currencySearch.setAttribute('aria-expanded', 'true');
+
+            const options = getCurrencyOptionElements();
+            const selectedIndex = options.findIndex(option => option.dataset.currencyCode === state.selectedCurrency);
+            setActiveCurrencyOption(preferSelected && selectedIndex >= 0 ? selectedIndex : (options.length ? 0 : -1));
+        }
+
+        function closeCurrencyOptions(restoreSelection = true) {
+            els.currencyOptions.hidden = true;
+            els.currencySearch.setAttribute('aria-expanded', 'false');
+            els.currencySearch.removeAttribute('aria-activedescendant');
+            activeCurrencyOptionIndex = -1;
+
+            if (restoreSelection) {
+                const selectedCurrency = state.currencies.find(currency => currency.code === state.selectedCurrency);
+                if (selectedCurrency) els.currencySearch.value = getCurrencyLabel(selectedCurrency);
+            }
+        }
+
+        function selectCurrency(currencyCode) {
+            const currency = state.currencies.find(item => item.code === currencyCode);
+            if (!currency) return;
+
+            state.selectedCurrency = currency.code;
+            els.currencySearch.value = getCurrencyLabel(currency);
+            savePreferences();
+            closeCurrencyOptions(false);
+            calculateAndRender();
+        }
+
         function populateCurrencies() {
             if (!state.currencies.length) throw new Error('No currencies are available from the exchange-rate data.');
             const previousSelection = state.selectedCurrency;
-            els.currencySelect.innerHTML = state.currencies.map(currency =>
-                `<option value="${currency.code}">${currency.code} — ${currency.name}</option>`
-            ).join('');
-
             state.selectedCurrency = state.currencies.some(currency => currency.code === previousSelection)
                 ? previousSelection
                 : (state.currencies.some(currency => currency.code === 'USD') ? 'USD' : state.currencies[0].code);
-            els.currencySelect.value = state.selectedCurrency;
+
+            const selectedCurrency = state.currencies.find(currency => currency.code === state.selectedCurrency);
+            els.currencySearch.value = getCurrencyLabel(selectedCurrency);
             if (els.amountInput) els.amountInput.value = state.amount;
+            closeCurrencyOptions(false);
             savePreferences();
         }
 
@@ -822,6 +946,41 @@
             return `1 ${currencyCode} = ₹${rate.toFixed(4)}`;
         }
 
+        const textFitCanvas = document.createElement('canvas');
+        const textFitContext = textFitCanvas.getContext('2d');
+
+        function fitTextToWidth(element, text, minFontSize) {
+            if (!element || !text || !textFitContext) return;
+
+            // Reset first so each fit starts from the responsive CSS font size.
+            element.style.fontSize = '';
+            const styles = window.getComputedStyle(element);
+            const maxFontSize = parseFloat(styles.fontSize);
+            const horizontalPadding = parseFloat(styles.paddingLeft) + parseFloat(styles.paddingRight);
+            const availableWidth = element.clientWidth - horizontalPadding - 8;
+            if (!Number.isFinite(maxFontSize) || availableWidth <= 0) return;
+
+            const measureAt = (fontSize) => {
+                textFitContext.font = `${styles.fontStyle} ${styles.fontWeight} ${fontSize}px ${styles.fontFamily}`;
+                return textFitContext.measureText(text).width;
+            };
+
+            if (measureAt(maxFontSize) <= availableWidth) return;
+
+            let low = minFontSize;
+            let high = maxFontSize;
+            for (let i = 0; i < 16; i += 1) {
+                const mid = (low + high) / 2;
+                if (measureAt(mid) <= availableWidth) {
+                    low = mid;
+                } else {
+                    high = mid;
+                }
+            }
+
+            element.style.fontSize = `${Math.max(6, low)}px`;
+        }
+
         /**
          * Core Calculation Engine
          */
@@ -843,19 +1002,15 @@
                 || createCurrency(currencyCode);
         }
 
-        function getNetworkSpreadPct(cardId, currencyObj) {
+        function getNetworkSpreadPct(currencyObj) {
             if (state.useCustomSpread) {
                 return state.customSpreadPct;
             }
-            if (cardId === 'uni_goldx') {
-                return currencyObj.mcSpread;
-            }
-            // Scapia Federal Bank Issued Card runs on Visa
             return currencyObj.visaSpread;
         }
 
-        function calculateCardMetrics(cardId, amount, currencyObj, midRate) {
-            const spreadPct = getNetworkSpreadPct(cardId, currencyObj);
+        function calculateCardMetrics(amount, currencyObj, midRate) {
+            const spreadPct = getNetworkSpreadPct(currencyObj);
             const effectiveRate = midRate * (1 + spreadPct / 100);
             const finalInr = amount * effectiveRate;
             const spreadCostInr = amount * midRate * spreadPct / 100;
@@ -883,15 +1038,12 @@
             const enteredAmount = state.amount === '' ? '—' : `${currencyObj.symbol} ${state.amount}`;
             els.amountValueDialogText.textContent = enteredAmount;
 
-            const activeCardId = state.selectedCard;
-            const activeCard = CARDS[activeCardId] || CARDS.scapia;
-
-            const metrics = calculateCardMetrics(activeCardId, amount, currencyObj, midRate);
-
-            els.resultCardTitle.textContent = activeCard.name;
+            const metrics = calculateCardMetrics(amount, currencyObj, midRate);
 
             // Update Breakdown Panel
             els.finalInrAmount.textContent = formatINR(metrics.finalInr);
+            fitTextToWidth(els.amountInput, els.amountInput.value, 10);
+            fitTextToWidth(els.finalInrAmount, els.finalInrAmount.textContent, 12);
             els.midMarketRate.textContent = formatRate(midRate, currencyObj.code);
             els.spreadPctLabel.textContent = `${metrics.spreadPct.toFixed(2)}%`;
             els.spreadDiffInr.textContent = `+${formatINR(metrics.spreadCostInr)}`;
@@ -906,30 +1058,50 @@
         /**
          * Event Listeners
          */
-        // Header card toggle
-        document.querySelectorAll('.card-option').forEach(btn => {
-            btn.addEventListener('click', () => {
-                state.selectedCard = btn.dataset.card;
-
-                document.querySelectorAll('.card-option').forEach(option => {
-                    const isSelected = option.dataset.card === state.selectedCard;
-                    option.setAttribute('aria-pressed', String(isSelected));
-                    option.classList.toggle('bg-indigo-600', isSelected);
-                    option.classList.toggle('text-white', isSelected);
-                    option.classList.toggle('shadow-sm', isSelected);
-                    option.classList.toggle('text-slate-600', !isSelected);
-                    option.classList.toggle('dark:text-slate-300', !isSelected);
-                });
-
-                calculateAndRender();
-            });
+        window.addEventListener('resize', () => {
+            fitTextToWidth(els.amountInput, els.amountInput.value, 10);
+            fitTextToWidth(els.finalInrAmount, els.finalInrAmount.textContent, 12);
         });
 
-        // Currency Dropdown
-        els.currencySelect.addEventListener('change', (e) => {
-            state.selectedCurrency = e.target.value;
-            savePreferences();
-            calculateAndRender();
+        // Searchable currency picker
+        els.currencySearch.addEventListener('focus', () => {
+            els.currencySearch.select();
+            openCurrencyOptions('', true);
+        });
+
+        els.currencySearch.addEventListener('input', () => {
+            openCurrencyOptions(els.currencySearch.value);
+        });
+
+        els.currencySearch.addEventListener('keydown', event => {
+            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                event.preventDefault();
+                if (els.currencyOptions.hidden) openCurrencyOptions('', true);
+
+                const options = getCurrencyOptionElements();
+                if (!options.length) return;
+                const direction = event.key === 'ArrowDown' ? 1 : -1;
+                const nextIndex = activeCurrencyOptionIndex < 0
+                    ? (direction > 0 ? 0 : options.length - 1)
+                    : (activeCurrencyOptionIndex + direction + options.length) % options.length;
+                setActiveCurrencyOption(nextIndex);
+            } else if (event.key === 'Enter' && !els.currencyOptions.hidden) {
+                const options = getCurrencyOptionElements();
+                const activeOption = options[activeCurrencyOptionIndex] || (options.length === 1 ? options[0] : null);
+                if (activeOption) {
+                    event.preventDefault();
+                    selectCurrency(activeOption.dataset.currencyCode);
+                }
+            } else if (event.key === 'Escape' && !els.currencyOptions.hidden) {
+                event.preventDefault();
+                closeCurrencyOptions();
+            } else if (event.key === 'Tab' && !els.currencyOptions.hidden) {
+                closeCurrencyOptions();
+            }
+        });
+
+        document.addEventListener('pointerdown', event => {
+            if (!els.currencyField.contains(event.target)) closeCurrencyOptions();
         });
 
         // Amount Input
@@ -991,8 +1163,7 @@
         // Copy Result Summary to Clipboard (using execCommand fallback for iframe compatibility)
         els.copyResultBtn.addEventListener('click', () => {
             const currencyObj = getCurrency(state.selectedCurrency);
-            const activeCard = CARDS[state.selectedCard] || CARDS.scapia;
-            const summaryText = `${activeCard.name} (${activeCard.network}): ${state.amount} ${currencyObj.code} = ${els.finalInrAmount.textContent} (${els.effectiveCardRate.textContent}, 0% Forex Markup)`;
+            const summaryText = `${CARD_NAME} (Visa): ${state.amount} ${currencyObj.code} = ${els.finalInrAmount.textContent} (${els.effectiveCardRate.textContent}, 0% Forex Markup)`;
 
             const tempInput = document.createElement('textarea');
             tempInput.value = summaryText;
